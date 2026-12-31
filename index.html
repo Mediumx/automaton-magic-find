@@ -99,7 +99,7 @@ const QUIZ=[
  {id:"looting",name:"Looting",ask:"Which Looting is on your weapon?",opts:[["None",0],["I",3],["II",6],["III",9],["IV",12],["V",15],["VI",20],["VII",25]]},
  {id:"gift",ask:"How many Divine Gifts have you used?",opts:upTo(5)},
 ];
-const given=q.has("own")?new Set(q.get("own").split(".")):null,read=id=>given!==null&&every[id].auto===true;
+const given=q.has("own")?new Set(q.get("own").split(".")):null,checked=new Set((q.get("c")||"").split(".")),read=id=>given!==null&&(every[id].auto===true||checked.has(id));const auto=id=>given!==null&&every[id].auto===true;
 // What the macro already read from the game isn't asked again.
 const quiz=QUIZ.map(x=>x.pick?{...x,pick:x.pick.filter(i=>!read(i))}:x).filter(x=>x.pick?x.pick.length:!read(x.id));
 let st={a:{},done:false};
@@ -123,6 +123,7 @@ const cell=id=>{const i=el("img");i.src=I[id];i.alt="";return el("span","cell",i
 const nm=s=>{const e=el("span","n",s.name);e.style.color=s.color;return e};
 const app=document.getElementById("app");
 const bar=w=>{const i=el("i");i.style.width=w+"%";return el("div","bar",i)};
+if(!quiz.length)st.done=true;
 let step=st.done?quiz.length:0,cur=null,was=0;
 function go(n,push=true){step=n;if(n>=quiz.length&&!st.done){st.done=true;save()}if(push)history.pushState({n},"");cur=null;document.body.className="moved";draw();scrollTo(0,0);app.querySelector("h1").focus({preventScroll:true})}
 addEventListener("popstate",e=>{step=e.state?.n??0;cur=null;draw()});
@@ -174,7 +175,7 @@ function plan(){
     if(cost(s)&&!s.start){const v=cost(s)/(kills*.003*left(s)*worth);bits.push(`Pays for itself after about ${v<1?Math.max(1,Math.round(v*60))+" minutes":v<1.5?"1 hour":Math.round(v)+" hours"} of farming.`)}
     if(s.id==="mole")bits.unshift(s.text);
     if(bits.length)c.append(el("p","say",bits.join(" ")));
-    if(!read(s.id))c.append(btn("go",()=>{set(s.id,s.mf);cur=null;draw();app.querySelector(".now")?.scrollIntoView({block:"nearest"})},cost(s)?"I got it":"Done"));
+    if(!auto(s.id))c.append(btn("go",()=>{checked.delete(s.id);set(s.id,s.mf);cur=null;draw();app.querySelector(".now")?.scrollIntoView({block:"nearest"})},cost(s)?"I got it":"Done"));
     w.append(el("h2","",s===buy[0]?"Get this next":s.name),c);
     if(s!==buy[0])w.querySelector("h2").textContent=buy.length&&cur?"How to get it":"Work on this next";
   }else w.append(el("h2","","You have everything. Nice."));
@@ -187,7 +188,7 @@ function plan(){
   const d=el("details","",el("summary","","Need more damage too?")),u=el("div","list");
   for(const sh of D.shelves)for(const e of sh.items)if(!e.mf)u.append(el("div","info",cell(e.id),el("span","",nm(e),el("span","d",e.text)),el("span","p",money(e))));
   d.append(u);w.append(d);
-  w.append(el("div","nav",btn("link",()=>go(0),"Change my answers")));
+  if(quiz.length)w.append(el("div","nav",btn("link",()=>go(0),"Change my answers")));
   const a=el("a","","Hypixel SkyBlock Wiki");a.href="https://hypixelskyblock.minecraft.wiki/w/Magic_Find";
   w.append(el("footer","",live?"Prices are from your game. ":`Prices are from ${D.date}. `,"Numbers are from the ",a,". Not made by Hypixel or Mojang."));
   app.replaceChildren(w);count(n,b,sum);
